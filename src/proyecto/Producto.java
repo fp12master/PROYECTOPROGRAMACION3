@@ -63,4 +63,13 @@ public class Producto {
     public String toString() {
         return id + " - " + nombre + " (" + categoria + ") | $" + precio + " | Stock: " + stock;
     }
+
+    public String toJson() {
+            return "{\"id\": " + id
+                    + ", \"nombre\": \"" + nombre + "\""
+                    + ", \"categoria\": \"" + categoria + "\""
+                    + ", \"precio\": " + precio
+                    + ", \"stock\": " + stock + "}";
+
+    }
 }

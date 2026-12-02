@@ -9,6 +9,7 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JProgressBar;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 
@@ -17,16 +18,21 @@ public class VentanaTienda extends JFrame {
     private JLabel lblStock = new JLabel();
     private JTextField txtCantidad = new JTextField();
     private JButton btnVender = new JButton("Registrar Venta");
+    private JButton btnReporte = new JButton("Generar Reporte");
+    private JProgressBar barraProgreso = new JProgressBar(0, 10);
+    private JLabel lblEstado = new JLabel("Listo");
 
     public VentanaTienda(Producto producto) {
         super("Control de Ventas - " + producto.getNombre());
         this.producto = producto;
 
-        JPanel panel = new JPanel(new GridLayout(3, 2, 10, 10));
+        JPanel panel = new JPanel(new GridLayout(5, 2, 10, 10));
         panel.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
 
-        lblStock.setFont(new Font("SansSerif", Font.BOLD, 16));
+        lblStock.setFont(new Font("SansSerif", Font.BOLD, 15));
         lblStock.setForeground(new Color(0x1E7A46));
+        barraProgreso.setStringPainted(true);
+        barraProgreso.setForeground(new Color(0x1E7A46));
 
         panel.add(new JLabel("Stock disponible:"));
         panel.add(lblStock);
@@ -34,13 +40,18 @@ public class VentanaTienda extends JFrame {
         panel.add(txtCantidad);
         panel.add(new JLabel());
         panel.add(btnVender);
+        panel.add(new JLabel("Auditoria:"));
+        panel.add(btnReporte);
+        panel.add(lblEstado);
+        panel.add(barraProgreso);
 
         add(panel);
 
         btnVender.addActionListener(e -> procesarVenta());
+        btnReporte.addActionListener(e -> generarReporteEnHilo());
 
         actualizarVista();
-        setSize(380, 175);
+        setSize(420, 245);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
     }
@@ -66,10 +77,32 @@ public class VentanaTienda extends JFrame {
                     ex.getMessage(),
                     "Cantidad invalida", JOptionPane.WARNING_MESSAGE);
         } finally {
-            // Bloque finally: limpia el campo siempre, haya o no excepcion
             txtCantidad.setText("");
             txtCantidad.requestFocus();
         }
+    }
+
+    private void generarReporteEnHilo() {
+        btnReporte.setEnabled(false);
+        barraProgreso.setValue(0);
+        lblEstado.setText("Procesando...");
+
+        Thread trabajador = new Thread(() -> {
+            for (int paso = 1; paso <= 10; paso++) {
+                try {
+                    Thread.sleep(300);
+                } catch (InterruptedException ex) {
+                    return;
+                }
+                int avance = paso;
+                SwingUtilities.invokeLater(() -> barraProgreso.setValue(avance));
+            }
+            SwingUtilities.invokeLater(() -> {
+                lblEstado.setText("Reporte listo");
+                btnReporte.setEnabled(true);
+            });
+        });
+        trabajador.start();
     }
 
     private void actualizarVista() {
