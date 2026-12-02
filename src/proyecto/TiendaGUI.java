@@ -94,8 +94,7 @@ public class TiendaGUI {
                         JOptionPane.showMessageDialog(null, sb.toString(), "Inventario", JOptionPane.INFORMATION_MESSAGE);
                     }
                 }
-            } catch (IllegalArgumentException | IllegalStateException e) {
-                // Atrapamos tanto las cancelaciones como las reglas de negocio lanzadas con throw
+            } catch (IllegalArgumentException | IllegalStateException | StockInsuficienteException e) {                // Atrapamos tanto las cancelaciones como las reglas de negocio lanzadas con throw
                 JOptionPane.showMessageDialog(null, e.getMessage(),
                         "Operacion no completada", JOptionPane.WARNING_MESSAGE);
             }

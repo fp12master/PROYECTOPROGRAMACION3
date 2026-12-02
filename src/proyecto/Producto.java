@@ -27,14 +27,14 @@ public class Producto {
         this.stock = stock;
     }
 
-    public void vender(int cantidad) {
+    public void vender(int cantidad) throws StockInsuficienteException {
         if (cantidad <= 0) {
-            // Uso de throw: valida que la cantidad a vender sea positiva
             throw new IllegalArgumentException("La cantidad a vender debe ser mayor que cero: " + cantidad);
         }
         if (cantidad > stock) {
-            // Uso de throw: regla de negocio cuando no alcanza el inventario disponible
-            throw new IllegalStateException("Stock insuficiente de " + nombre + ": disponible " + stock + ", solicitado " + cantidad);
+            throw new StockInsuficienteException(
+                    "Stock insuficiente de " + nombre + ": disponible " + stock + ", solicitado " + cantidad,
+                    cantidad - stock);
         }
         stock -= cantidad;
     }
