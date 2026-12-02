@@ -6,14 +6,18 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class ServidorTienda {
     private static RepositorioProductos repo = new RepositorioProductos();
+    private static AtomicInteger totalPeticiones = new AtomicInteger(0);
 
-    private static void responder(HttpExchange ex, int codigo, String json) throws IOException {
-        byte[] datos = json.getBytes(StandardCharsets.UTF_8);
-        ex.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
+    private static void responder(HttpExchange ex, int codigo, String tipo, String cuerpo) throws IOException {
+        byte[] datos = cuerpo.getBytes(StandardCharsets.UTF_8);
+        ex.getResponseHeaders().set("Content-Type", tipo + "; charset=utf-8");
         ex.sendResponseHeaders(codigo, datos.length);
         try (OutputStream os = ex.getResponseBody()) {
             os.write(datos);
@@ -27,20 +31,32 @@ public class ServidorTienda {
     public static void main(String[] args) throws IOException {
         HttpServer servidor = HttpServer.create(new InetSocketAddress(8080), 0);
 
-        servidor.createContext("/productos", ex ->
-                responder(ex, 200, repo.listarJson()));
+        servidor.createContext("/", ex -> {
+            totalPeticiones.incrementAndGet();
+            responder(ex, 200, "text/html", Files.readString(Path.of("index.html")));
+        });
+
+        servidor.createContext("/productos", ex -> {
+            totalPeticiones.incrementAndGet();
+            responder(ex, 200, "application/json", repo.listarJson());
+        });
 
         servidor.createContext("/producto", ex -> {
+            totalPeticiones.incrementAndGet();
             String consulta = ex.getRequestURI().getQuery();
             String id = consulta == null ? "" : consulta.replace("id=", "");
             try {
-                responder(ex, 200, repo.buscar(id).toJson());
+                responder(ex, 200, "application/json", repo.buscar(id).toJson());
             } catch (ProductoNoEncontradoException e) {
-                responder(ex, 404, error(e.getMessage()));
+                responder(ex, 404, "application/json", error(e.getMessage()));
             } catch (DatoInvalidoException e) {
-                responder(ex, 400, error(e.getMessage()));
+                responder(ex, 400, "application/json", error(e.getMessage()));
             }
         });
+
+        servidor.createContext("/estadisticas", ex ->
+                responder(ex, 200, "application/json",
+                        "{\"peticiones_atendidas\": " + totalPeticiones.get() + "}"));
 
         servidor.setExecutor(Executors.newFixedThreadPool(4));
         servidor.start();

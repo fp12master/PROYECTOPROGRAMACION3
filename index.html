@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <title>Inventario de Tienda</title>
+    <style>
+        body { font-family: sans-serif; margin: 30px; color: #1a1a1a; }
+        h1 { color: #0B3D6E; }
+        table { border-collapse: collapse; min-width: 480px; margin-top: 12px; }
+        th { background: #0B3D6E; color: white; padding: 8px 14px; text-align: left; }
+        td { border-bottom: 1px solid #ccd; padding: 8px 14px; }
+        #estado { color: #666; font-style: italic; }
+        button { padding: 6px 14px; cursor: pointer; }
+    </style>
+</head>
+<body>
+<h1>Catalogo de Productos</h1>
+<p id="estado">Cargando...</p>
+<button onclick="cargarProductos()">Actualizar</button>
+<table>
+    <thead>
+    <tr><th>Id</th><th>Nombre</th><th>Categoria</th><th>Precio</th><th>Stock</th></tr>
+    </thead>
+    <tbody id="filas"></tbody>
+</table>
+<script>
+    function cargarProductos() {
+        document.getElementById("estado").textContent = "Cargando...";
+        fetch("/productos")
+            .then(respuesta => respuesta.json())
+            .then(productos => {
+                const filas = document.getElementById("filas");
+                filas.innerHTML = "";
+                productos.forEach(p => {
+                    filas.innerHTML += "<tr><td>" + p.id + "</td><td>" + p.nombre
+                        + "</td><td>" + p.categoria + "</td><td>$" + p.precio
+                        + "</td><td>" + p.stock + "</td></tr>";
+                });
+                document.getElementById("estado").textContent = productos.length + " productos cargados";
+            })
+            .catch(() => {
+                document.getElementById("estado").textContent = "No se pudo conectar con el servidor";
+            });
+    }
+    cargarProductos();
+</script>
+</body>
+</html>
